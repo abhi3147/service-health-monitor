@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>System Status</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>System Status</h1>
+      <span id="updated" class="muted"></span>
+    </header>
+
+    <section id="banner" class="banner loading" aria-live="polite">Checking status…</section>
+
+    <section id="incidents" class="card hidden">
+      <h2>Active incidents</h2>
+      <ul id="incident-list"></ul>
+    </section>
+
+    <section id="services" aria-label="Services"></section>
+
+    <section class="card">
+      <h2>Past incidents</h2>
+      <ul id="past-list"></ul>
+      <p id="past-empty" class="muted hidden">No incidents recorded.</p>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy to the self-hosted runner after build
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff==0.8.4 pyyaml
+      - run: ruff check --config services/api/pyproject.toml services
+      - run: ruff format --check --config services/api/pyproject.toml services
+      - name: Validate config files
+        run: |
+          python -c "import yaml; [yaml.safe_load(open(f)) for f in ['docker-compose.yml','monitoring/prometheus/prometheus.yml','monitoring/prometheus/rules.yml']]"
+          python -c "import json; json.load(open('monitoring/grafana/dashboards/slo-overview.json'))"
+      - name: Check Prometheus rules
+        run: |
+          docker run --rm --entrypoint promtool -v "$PWD/monitoring/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v2.55.1 check rules /etc/prometheus/rules.yml
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/api/requirements-dev.txt
+      - run: pip install -r services/api/requirements-dev.txt
+      - run: python -m pytest -q --junitxml=report.xml
+        working-directory: services/api
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-report
+          path: services/api/report.xml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --check statuspage/app.js
+
+  build:
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set image prefix
+        run: echo "PREFIX=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: services/api/Dockerfile
+          push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+          tags: |
+            ${{ env.PREFIX }}/api:${{ github.sha }}
+            ${{ env.PREFIX }}/api:latest
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+      - name: Build and push demo image
+        uses: docker/build-push-action@v6
+        with:
+          context: services/demo
+          push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+          tags: |
+            ${{ env.PREFIX }}/demo:${{ github.sha }}
+            ${{ env.PREFIX }}/demo:latest
+          cache-from: type=gha,scope=demo
+          cache-to: type=gha,scope=demo,mode=max
+      - name: Build and push status page image
+        uses: docker/build-push-action@v6
+        with:
+          context: statuspage
+          push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+          tags: |
+            ${{ env.PREFIX }}/statuspage:${{ github.sha }}
+            ${{ env.PREFIX }}/statuspage:latest
+          cache-from: type=gha,scope=statuspage
+          cache-to: type=gha,scope=statuspage,mode=max
+
+  deploy:
+    runs-on: self-hosted
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.deploy
+    environment:
+      name: production
+      url: http://localhost:8080
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy with Docker Compose
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PREFIX="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          export API_IMAGE="$PREFIX/api:$GITHUB_SHA"
+          export DEMO_IMAGE="$PREFIX/demo:$GITHUB_SHA"
+          export STATUSPAGE_IMAGE="$PREFIX/statuspage:$GITHUB_SHA"
+          docker compose pull api demo statuspage
+          docker compose up -d --remove-orphans
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:8000/healthz && exit 0
+            sleep 2
+          done
+          docker compose logs api --tail 50
+          exit 1

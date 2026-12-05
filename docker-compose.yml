@@ -1,0 +1,92 @@
+name: healthmon
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    image: ${API_IMAGE:-healthmon-api:local}
+    environment:
+      DATABASE_URL: sqlite:////srv/data/monitor.db
+      AWS_ENDPOINT_URL: http://localstack:4566
+      PROBE_MODE: ${PROBE_MODE:-auto}
+      SEED_DEMO: ${SEED_DEMO:-true}
+      DEMO_BASE_URL: http://demo:8001
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-http://demo:8001/hook}
+      FAILURE_THRESHOLD: ${FAILURE_THRESHOLD:-3}
+      RECOVERY_THRESHOLD: ${RECOVERY_THRESHOLD:-2}
+      SLO_WINDOW_DAYS: ${SLO_WINDOW_DAYS:-30}
+    volumes:
+      - api-data:/srv/data
+    ports:
+      - "8000:8000"
+    depends_on:
+      - localstack
+      - demo
+    restart: unless-stopped
+
+  demo:
+    build:
+      context: services/demo
+    image: ${DEMO_IMAGE:-healthmon-demo:local}
+    ports:
+      - "8001:8001"
+    restart: unless-stopped
+
+  localstack:
+    image: localstack/localstack:3.8
+    environment:
+      SERVICES: lambda
+      LAMBDA_DOCKER_NETWORK: healthmon_default
+      LAMBDA_RUNTIME_ENVIRONMENT_TIMEOUT: "60"
+      DEBUG: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - "4566:4566"
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=35d
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prom-data:/prometheus
+    ports:
+      - "9090:9090"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/slo-overview.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  statuspage:
+    build:
+      context: statuspage
+    image: ${STATUSPAGE_IMAGE:-healthmon-statuspage:local}
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  api-data:
+  prom-data:
+  grafana-data:
