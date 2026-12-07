@@ -27,3 +27,19 @@ demo-down:
 
 demo-up:
 	curl -s -X POST "localhost:8001/admin/down?on=false"
+
+.PHONY: sky-up sky-down sky-test sky-dashboard
+
+SKY = docker compose -f docker-compose.yml -f skybridge/docker-compose.skybridge.yml
+
+sky-up:
+	$(SKY) up -d --build
+
+sky-down:
+	$(SKY) down
+
+sky-test:
+	cd skybridge/collector && python -m pytest -q
+
+sky-dashboard:
+	python skybridge/scripts/gen_dashboard.py

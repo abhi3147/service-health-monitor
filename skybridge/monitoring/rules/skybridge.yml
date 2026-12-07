@@ -1,0 +1,63 @@
+groups:
+  - name: skybridge-recording
+    rules:
+      - record: skybridge:freshness_ratio:5m
+        expr: sum by (airport) (rate(skybridge_freshness_cycles_total{result="fresh"}[5m])) / sum by (airport) (rate(skybridge_freshness_cycles_total[5m]))
+      - record: skybridge:freshness_ratio:1h
+        expr: sum by (airport) (rate(skybridge_freshness_cycles_total{result="fresh"}[1h])) / sum by (airport) (rate(skybridge_freshness_cycles_total[1h]))
+      - record: skybridge:freshness_burn_rate:5m
+        expr: (1 - skybridge:freshness_ratio:5m) / 0.01
+      - record: skybridge:freshness_burn_rate:1h
+        expr: (1 - skybridge:freshness_ratio:1h) / 0.01
+      - record: skybridge:provider_error_ratio:5m
+        expr: sum by (provider) (rate(skybridge_provider_requests_total{outcome="error"}[5m])) / clamp_min(sum by (provider) (rate(skybridge_provider_requests_total{outcome=~"ok|error"}[5m])), 1e-9)
+
+  - name: skybridge-alerts
+    rules:
+      - alert: SkyBridgeFreshnessFastBurn
+        expr: skybridge:freshness_burn_rate:5m > 14.4 and skybridge:freshness_burn_rate:1h > 14.4
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: "{{ $labels.airport }} position data is stale, burning the 99% freshness budget 14x too fast"
+      - alert: SkyBridgeAllProvidersDown
+        expr: sum(skybridge_provider_up) == 0
+        for: 1m
+        labels:
+          severity: page
+        annotations:
+          summary: "No flight data provider is reachable"
+      - alert: SkyBridgeProviderCircuitOpen
+        expr: skybridge_provider_circuit_open == 1
+        for: 1m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Circuit open for {{ $labels.provider }}, traffic is on the failover provider"
+      - alert: SkyBridgeFailoverFlapping
+        expr: sum(increase(skybridge_failovers_total[15m])) > 4
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Provider failovers are flapping"
+      - alert: SkyBridgeTelemetryIngestStale
+        expr: telemetry_last_ingest_age_seconds > 60
+        for: 1m
+        labels:
+          severity: page
+        annotations:
+          summary: "C++ telemetry service has not received data for over a minute"
+      - alert: SkyBridgeTelemetryForwardFailing
+        expr: sum by (airport) (increase(skybridge_telemetry_forward_failures_total[5m])) > 3
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Collector cannot forward data to telemetry for {{ $labels.airport }}"
+      - alert: SkyBridgeWeatherStale
+        expr: skybridge_weather_age_seconds > 7200
+        for: 5m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Weather for {{ $labels.airport }} is older than 2 hours"

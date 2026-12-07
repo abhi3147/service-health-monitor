@@ -1,0 +1,42 @@
+services:
+  collector:
+    build:
+      context: ./skybridge/collector
+    image: ${COLLECTOR_IMAGE:-skybridge-collector:local}
+    environment:
+      AIRPORTS_FILE: /srv/config/airports.json
+      PROVIDERS: ${PROVIDERS:-adsb.lol,adsb.fi}
+      POLL_INTERVAL: ${POLL_INTERVAL:-10}
+      TELEMETRY_URL: http://telemetry:8200
+    volumes:
+      - ./skybridge/config:/srv/config:ro
+    ports:
+      - "8100:8100"
+    depends_on:
+      - telemetry
+    restart: unless-stopped
+
+  telemetry:
+    build:
+      context: ./skybridge/telemetry
+    image: ${TELEMETRY_IMAGE:-skybridge-telemetry:local}
+    environment:
+      AIRPORTS: ${AIRPORTS:-VOBL:13.205:77.704,KJFK:40.6398:-73.7789}
+    ports:
+      - "8200:8200"
+    restart: unless-stopped
+
+  api:
+    environment:
+      SERVICES_FILE: /srv/config/services.json,/srv/config-extra/skybridge.json
+    volumes:
+      - ./skybridge/config:/srv/config-extra:ro
+
+  prometheus:
+    volumes:
+      - ./skybridge/monitoring/targets:/etc/prom-extra/targets:ro
+      - ./skybridge/monitoring/rules:/etc/prom-extra/rules:ro
+
+  grafana:
+    volumes:
+      - ./skybridge/monitoring/dashboards:/var/lib/grafana/dashboards-extra:ro

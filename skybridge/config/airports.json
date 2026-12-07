@@ -1,0 +1,4 @@
+[
+  {"icao": "VOBL", "iata": "BLR", "name": "Bengaluru Intl", "lat": 13.205, "lon": 77.704, "radius_nm": 40},
+  {"icao": "KJFK", "iata": "JFK", "name": "New York JFK", "lat": 40.6398, "lon": -73.7789, "radius_nm": 40}
+]

@@ -25,6 +25,10 @@ make demo-up        # resolves after RECOVERY_THRESHOLD successful checks
 curl localhost:8001/hook
 ```
 
+## SkyBridge
+
+Real flight-tracking pipeline (Python collector with provider failover, C++ telemetry service) monitored by this project. See [skybridge/README.md](skybridge/README.md).
+
 ## Monitored services
 
 `config/services.json` lists real public APIs from other companies (GitHub and Cloudflare status APIs, Wikipedia, Open-Meteo, PokeAPI, JSONPlaceholder, Dog CEO, httpbin). They are registered automatically on API startup (existing names are skipped), checked every 60 seconds, and mounted read-only into the container, so edit the file and run `docker compose restart api` to add more. The four `Demo ...` services stay for injecting failures on demand.

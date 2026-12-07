@@ -22,7 +22,8 @@ async def lifespan(app: FastAPI):
     if settings.seed_demo:
         seed_demo(settings.demo_base_url)
     if settings.services_file:
-        seed_from_file(settings.services_file)
+        for path in filter(None, (item.strip() for item in settings.services_file.split(","))):
+            seed_from_file(path)
     scheduler = None
     if settings.probe_mode in ("auto", "lambda"):
         asyncio.create_task(asyncio.to_thread(lambda_probe.deploy_with_retry, settings))

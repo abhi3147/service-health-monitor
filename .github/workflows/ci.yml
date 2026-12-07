@@ -29,15 +29,23 @@ jobs:
           python-version: "3.12"
       - run: pip install ruff==0.8.4 pyyaml
       - run: ruff check --config services/api/pyproject.toml services
+      - run: ruff check --config skybridge/collector/pyproject.toml skybridge/collector
+      - run: ruff format --check --config skybridge/collector/pyproject.toml skybridge/collector
       - run: ruff format --check --config services/api/pyproject.toml services
       - name: Validate config files
         run: |
-          python -c "import yaml; [yaml.safe_load(open(f)) for f in ['docker-compose.yml','monitoring/prometheus/prometheus.yml','monitoring/prometheus/rules.yml']]"
+          python -c "import yaml; [yaml.safe_load(open(f)) for f in ['docker-compose.yml','monitoring/prometheus/prometheus.yml','monitoring/prometheus/rules.yml','skybridge/docker-compose.skybridge.yml','skybridge/monitoring/rules/skybridge.yml']]"
           python -c "import json; json.load(open('monitoring/grafana/dashboards/slo-overview.json'))"
       - name: Check Prometheus rules
         run: |
           docker run --rm --entrypoint promtool -v "$PWD/monitoring/prometheus:/etc/prometheus:ro" \
             prom/prometheus:v2.55.1 check rules /etc/prometheus/rules.yml
+          docker run --rm --entrypoint promtool -v "$PWD/skybridge/monitoring/rules:/rules:ro" \
+            prom/prometheus:v2.55.1 check rules /rules/skybridge.yml
+      - name: Check generated dashboard is up to date
+        run: |
+          python skybridge/scripts/gen_dashboard.py /tmp/skybridge.json
+          diff /tmp/skybridge.json skybridge/monitoring/dashboards/skybridge.json
 
   test:
     runs-on: ubuntu-latest
@@ -61,9 +69,36 @@ jobs:
           node-version: "22"
       - run: node --check statuspage/app.js
 
+  test-collector:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: skybridge/collector/requirements-dev.txt
+      - run: pip install -r skybridge/collector/requirements-dev.txt
+      - run: python -m pytest -q
+        working-directory: skybridge/collector
+
+  test-telemetry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install toolchain
+        run: sudo apt-get update && sudo apt-get install -y cmake g++ libgtest-dev nlohmann-json3-dev libcpp-httplib-dev
+      - name: Build and unit test
+        run: |
+          cmake -S skybridge/telemetry -B build-telemetry -DSKYBRIDGE_USE_SYSTEM_DEPS=ON
+          cmake --build build-telemetry -j
+          ctest --test-dir build-telemetry --output-on-failure
+      - name: HTTP smoke test
+        run: python3 skybridge/telemetry/tests/smoke.py build-telemetry/telemetry
+
   build:
     runs-on: ubuntu-latest
-    needs: [lint, test]
+    needs: [lint, test, test-collector, test-telemetry]
     steps:
       - uses: actions/checkout@v4
       - name: Set image prefix
@@ -106,6 +141,27 @@ jobs:
             ${{ env.PREFIX }}/statuspage:latest
           cache-from: type=gha,scope=statuspage
           cache-to: type=gha,scope=statuspage,mode=max
+
+      - name: Build and push collector image
+        uses: docker/build-push-action@v6
+        with:
+          context: skybridge/collector
+          push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+          tags: |
+            ${{ env.PREFIX }}/skybridge-collector:${{ github.sha }}
+            ${{ env.PREFIX }}/skybridge-collector:latest
+          cache-from: type=gha,scope=collector
+          cache-to: type=gha,scope=collector,mode=max
+      - name: Build and push telemetry image
+        uses: docker/build-push-action@v6
+        with:
+          context: skybridge/telemetry
+          push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+          tags: |
+            ${{ env.PREFIX }}/skybridge-telemetry:${{ github.sha }}
+            ${{ env.PREFIX }}/skybridge-telemetry:latest
+          cache-from: type=gha,scope=telemetry
+          cache-to: type=gha,scope=telemetry,mode=max
 
   deploy:
     runs-on: self-hosted

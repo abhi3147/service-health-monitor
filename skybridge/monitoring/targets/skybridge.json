@@ -1,0 +1,4 @@
+[
+  {"targets": ["collector:8100"], "labels": {"component": "collector"}},
+  {"targets": ["telemetry:8200"], "labels": {"component": "telemetry"}}
+]
