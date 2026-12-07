@@ -16,6 +16,23 @@ services:
       - telemetry
     restart: unless-stopped
 
+  gateway:
+    build:
+      context: ./skybridge/gateway
+    image: ${GATEWAY_IMAGE:-skybridge-gateway:local}
+    environment:
+      COLLECTOR_URL: http://collector:8100
+      TELEMETRY_URL: http://telemetry:8200
+      GATEWAY_API_KEYS: ${GATEWAY_API_KEYS:-demo:demo-key}
+      RATE_LIMIT_RPS: ${RATE_LIMIT_RPS:-5}
+      RATE_LIMIT_BURST: ${RATE_LIMIT_BURST:-20}
+    ports:
+      - "8300:8300"
+    depends_on:
+      - collector
+      - telemetry
+    restart: unless-stopped
+
   telemetry:
     build:
       context: ./skybridge/telemetry

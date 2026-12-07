@@ -39,7 +39,7 @@ sky-down:
 	$(SKY) down
 
 sky-test:
-	cd skybridge/collector && python -m pytest -q
+	cd skybridge/collector && python -m pytest -q && cd ../gateway && python -m pytest -q
 
 sky-dashboard:
 	python skybridge/scripts/gen_dashboard.py

@@ -1,4 +1,26 @@
 [
-  {"targets": ["collector:8100"], "labels": {"component": "collector"}},
-  {"targets": ["telemetry:8200"], "labels": {"component": "telemetry"}}
+  {
+    "targets": [
+      "collector:8100"
+    ],
+    "labels": {
+      "component": "collector"
+    }
+  },
+  {
+    "targets": [
+      "telemetry:8200"
+    ],
+    "labels": {
+      "component": "telemetry"
+    }
+  },
+  {
+    "targets": [
+      "gateway:8300"
+    ],
+    "labels": {
+      "component": "gateway"
+    }
+  }
 ]

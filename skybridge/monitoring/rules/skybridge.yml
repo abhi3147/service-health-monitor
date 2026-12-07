@@ -12,6 +12,13 @@ groups:
       - record: skybridge:provider_error_ratio:5m
         expr: sum by (provider) (rate(skybridge_provider_requests_total{outcome="error"}[5m])) / clamp_min(sum by (provider) (rate(skybridge_provider_requests_total{outcome=~"ok|error"}[5m])), 1e-9)
 
+  - name: skybridge-gateway-recording
+    rules:
+      - record: skybridge:gateway_error_ratio:5m
+        expr: sum(rate(gateway_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(gateway_requests_total[5m])), 1e-9)
+      - record: skybridge:gateway_latency_p95_seconds:5m
+        expr: histogram_quantile(0.95, sum by (le) (rate(gateway_request_duration_seconds_bucket{route=~"/v1/.*"}[5m])))
+
   - name: skybridge-alerts
     rules:
       - alert: SkyBridgeFreshnessFastBurn
@@ -61,3 +68,24 @@ groups:
           severity: ticket
         annotations:
           summary: "Weather for {{ $labels.airport }} is older than 2 hours"
+      - alert: SkyBridgeGatewayHighErrorRate
+        expr: skybridge:gateway_error_ratio:5m > 0.05
+        for: 5m
+        labels:
+          severity: page
+        annotations:
+          summary: "Gateway is returning more than 5% 5xx responses"
+      - alert: SkyBridgeGatewayHighLatency
+        expr: skybridge:gateway_latency_p95_seconds:5m > 1
+        for: 10m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Gateway p95 latency is above 1s"
+      - alert: SkyBridgeGatewayUpstreamFailing
+        expr: sum by (upstream) (rate(gateway_upstream_requests_total{outcome=~"error|timeout"}[5m])) > 0.1
+        for: 5m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "Gateway calls to {{ $labels.upstream }} are failing"

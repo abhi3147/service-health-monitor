@@ -89,6 +89,27 @@ panels = [
     panel(
         "timeseries", "Telemetry ingest age", "telemetry_last_ingest_age_seconds", 12, 35, 12, 7, unit="s", legend="ingest",
     ),
+    panel(
+        "timeseries", "Gateway requests by status", "sum by (status) (rate(gateway_requests_total[5m]))",
+        0, 42, 8, 8, unit="ops", legend="{{status}}",
+    ),
+    panel(
+        "timeseries", "Gateway latency p95", "skybridge:gateway_latency_p95_seconds:5m", 8, 42, 8, 8, unit="s",
+        legend="p95",
+    ),
+    panel(
+        "timeseries", "Gateway upstream outcomes", "sum by (upstream, outcome) (rate(gateway_upstream_requests_total[5m]))",
+        16, 42, 8, 8, unit="ops", legend="{{upstream}} {{outcome}}",
+    ),
+    panel(
+        "timeseries", "Auth failures and rate limiting",
+        "sum by (reason) (rate(gateway_auth_failures_total[5m])) or sum(rate(gateway_rate_limited_total[5m]))",
+        0, 50, 12, 7, unit="ops", legend="{{reason}}",
+    ),
+    panel(
+        "timeseries", "Degraded responses", "sum by (missing) (increase(gateway_degraded_responses_total[1h]))",
+        12, 50, 12, 7, legend="missing {{missing}}",
+    ),
 ]
 
 dashboard = {

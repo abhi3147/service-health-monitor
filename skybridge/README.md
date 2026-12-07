@@ -13,6 +13,7 @@ METAR / Open-Meteo / FAA delays ─> collector /api/airports
 | Path | Role | Port |
 |---|---|---|
 | `collector/` | FastAPI poller, provider failover, freshness SLO, weather and FAA context | 8100 |
+| `gateway/` | Public API gateway: API-key auth, per-client rate limit, aggregated airport summary with graceful degradation | 8300 |
 | `telemetry/` | C++17 service: flight-phase classification, arrival/departure events, Prometheus metrics | 8200 |
 | `config/` | `airports.json`, `skybridge.json` (services registered in the monitor) | |
 | `monitoring/` | Prometheus targets and rules, Grafana dashboard | |
@@ -28,6 +29,17 @@ docker compose -f docker-compose.yml -f skybridge/docker-compose.skybridge.yml u
 - Telemetry summary: http://localhost:8200/summary
 - Dashboard: http://localhost:3000 (SkyBridge Operations)
 
+## Gateway API
+
+```
+curl.exe -H "X-API-Key: demo-key" localhost:8300/v1/airports
+curl.exe -H "X-API-Key: demo-key" localhost:8300/v1/airports/VOBL/summary
+curl.exe -H "X-API-Key: demo-key" "localhost:8300/v1/airports/KJFK/aircraft?limit=5"
+curl.exe -H "X-API-Key: demo-key" localhost:8300/v1/airports/KJFK/events
+```
+
+`/summary` merges collector context (weather, FAA delays) with telemetry traffic and still answers, with `degraded: true`, when one of the two is down. Set keys with `GATEWAY_API_KEYS=name:key,name2:key2`. OpenAPI docs: http://localhost:8300/docs.
+
 ## SLO
 
 Freshness: 99% of polling cycles must return a position newer than 30 s. Burn-rate alerts: `SkyBridgeFreshnessFastBurn`. Other alerts: all providers down, circuit open, failover flapping, telemetry ingest stale, weather stale.
@@ -40,5 +52,6 @@ Set `PROVIDERS=adsb.lol,adsb.fi` (default). Block `api.adsb.lol` (for example wi
 
 ```
 cd skybridge/collector && python -m pytest -q
+cd skybridge/gateway && python -m pytest -q
 cmake -S skybridge/telemetry -B build -DSKYBRIDGE_USE_SYSTEM_DEPS=ON && cmake --build build && ctest --test-dir build
 ```

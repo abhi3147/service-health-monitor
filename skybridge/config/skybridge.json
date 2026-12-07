@@ -1,8 +1,51 @@
 [
-  {"name": "SkyBridge Collector", "url": "http://collector:8100/ready", "interval_seconds": 15, "timeout_seconds": 5, "slo_target": 99.5},
-  {"name": "SkyBridge Telemetry (C++)", "url": "http://telemetry:8200/ready", "interval_seconds": 15, "timeout_seconds": 5, "slo_target": 99.5},
-  {"name": "Provider adsb.lol", "url": "https://api.adsb.lol/v2/point/13.205/77.704/10", "interval_seconds": 60, "timeout_seconds": 10, "slo_target": 99.0},
-  {"name": "Provider adsb.fi", "url": "https://opendata.adsb.fi/api/v2/lat/13.205/lon/77.704/dist/10", "interval_seconds": 60, "timeout_seconds": 10, "slo_target": 99.0},
-  {"name": "METAR aviationweather.gov", "url": "https://aviationweather.gov/api/data/metar?ids=VOBL&format=json", "interval_seconds": 120, "timeout_seconds": 10, "slo_target": 99.0},
-  {"name": "FAA Airport Status", "url": "https://external-api.faa.gov/asws/api/airport/delays", "interval_seconds": 120, "timeout_seconds": 10, "slo_target": 99.0}
+  {
+    "name": "SkyBridge Collector",
+    "url": "http://collector:8100/ready",
+    "interval_seconds": 15,
+    "timeout_seconds": 5,
+    "slo_target": 99.5
+  },
+  {
+    "name": "SkyBridge Telemetry (C++)",
+    "url": "http://telemetry:8200/ready",
+    "interval_seconds": 15,
+    "timeout_seconds": 5,
+    "slo_target": 99.5
+  },
+  {
+    "name": "SkyBridge Gateway",
+    "url": "http://gateway:8300/ready",
+    "interval_seconds": 15,
+    "timeout_seconds": 5,
+    "slo_target": 99.5
+  },
+  {
+    "name": "Provider adsb.lol",
+    "url": "https://api.adsb.lol/v2/point/13.205/77.704/10",
+    "interval_seconds": 60,
+    "timeout_seconds": 10,
+    "slo_target": 99.0
+  },
+  {
+    "name": "Provider adsb.fi",
+    "url": "https://opendata.adsb.fi/api/v2/lat/13.205/lon/77.704/dist/10",
+    "interval_seconds": 60,
+    "timeout_seconds": 10,
+    "slo_target": 99.0
+  },
+  {
+    "name": "METAR aviationweather.gov",
+    "url": "https://aviationweather.gov/api/data/metar?ids=VOBL&format=json",
+    "interval_seconds": 120,
+    "timeout_seconds": 10,
+    "slo_target": 99.0
+  },
+  {
+    "name": "FAA Airport Status",
+    "url": "https://external-api.faa.gov/asws/api/airport/delays",
+    "interval_seconds": 120,
+    "timeout_seconds": 10,
+    "slo_target": 99.0
+  }
 ]
