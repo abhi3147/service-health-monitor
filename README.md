@@ -25,6 +25,10 @@ make demo-up        # resolves after RECOVERY_THRESHOLD successful checks
 curl localhost:8001/hook
 ```
 
+## Monitored services
+
+`config/services.json` lists real public APIs from other companies (GitHub and Cloudflare status APIs, Wikipedia, Open-Meteo, PokeAPI, JSONPlaceholder, Dog CEO, httpbin). They are registered automatically on API startup (existing names are skipped), checked every 60 seconds, and mounted read-only into the container, so edit the file and run `docker compose restart api` to add more. The four `Demo ...` services stay for injecting failures on demand.
+
 ## Register your own service
 
 ```bash
@@ -42,6 +46,7 @@ Set `ALERT_WEBHOOK_URL` (Slack-compatible incoming webhook payload includes a `t
 services/api            FastAPI app: scheduler, probes, incidents, alerts, SLO, /metrics
 services/lambda_probe   Lambda handler deployed to LocalStack on API startup
 services/demo           Flaky target + webhook sink for demos
+config/services.json    Real public APIs registered at startup
 monitoring/             Prometheus rules, Grafana provisioning + dashboard
 statuspage/             Static HTML/CSS/JS served by nginx (proxies /api/status)
 scripts/gen_dashboard.py  Regenerates the Grafana dashboard JSON

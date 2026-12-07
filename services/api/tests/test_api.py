@@ -107,3 +107,22 @@ def test_slo_endpoint_and_health(client):
     sid = _create(client).json()["id"]
     assert client.get(f"/api/slo/{sid}").json()["availability"] == 1.0
     assert client.get("/healthz").json()["status"] == "ok"
+
+
+def test_seed_from_file_is_idempotent(client, tmp_path):
+    from app.core.seed import seed_from_file
+
+    file = tmp_path / "services.json"
+    file.write_text(
+        json.dumps(
+            [
+                {"name": "Ext A", "url": "https://a.example.com/health", "interval_seconds": 60},
+                {"name": "Ext B", "url": "https://b.example.com/health", "slo_target": 99.9},
+            ]
+        )
+    )
+    assert seed_from_file(str(file)) == 2
+    assert seed_from_file(str(file)) == 0
+    names = {s["name"] for s in client.get("/api/services").json()}
+    assert {"Ext A", "Ext B"} <= names
+    assert seed_from_file(str(tmp_path / "missing.json")) == 0

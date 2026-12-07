@@ -12,12 +12,14 @@ services:
       PROBE_MODE: ${PROBE_MODE:-auto}
       SEED_DEMO: ${SEED_DEMO:-true}
       DEMO_BASE_URL: http://demo:8001
+      SERVICES_FILE: /srv/config/services.json
       ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-http://demo:8001/hook}
       FAILURE_THRESHOLD: ${FAILURE_THRESHOLD:-3}
       RECOVERY_THRESHOLD: ${RECOVERY_THRESHOLD:-2}
       SLO_WINDOW_DAYS: ${SLO_WINDOW_DAYS:-30}
     volumes:
       - api-data:/srv/data
+      - ./config:/srv/config:ro
     ports:
       - "8000:8000"
     depends_on:

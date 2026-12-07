@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.core import lambda_probe, metrics
 from app.core.scheduler import Scheduler
-from app.core.seed import seed_demo
+from app.core.seed import seed_demo, seed_from_file
 from app.db import dispose_db, init_db
 from app.routers import incidents, services, slo, status
 
@@ -21,6 +21,8 @@ async def lifespan(app: FastAPI):
     init_db(settings.database_url)
     if settings.seed_demo:
         seed_demo(settings.demo_base_url)
+    if settings.services_file:
+        seed_from_file(settings.services_file)
     scheduler = None
     if settings.probe_mode in ("auto", "lambda"):
         asyncio.create_task(asyncio.to_thread(lambda_probe.deploy_with_retry, settings))

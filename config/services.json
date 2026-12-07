@@ -1,0 +1,58 @@
+[
+  {
+    "name": "GitHub Status API",
+    "url": "https://www.githubstatus.com/api/v2/status.json",
+    "interval_seconds": 60,
+    "timeout_seconds": 10,
+    "slo_target": 99.9
+  },
+  {
+    "name": "Cloudflare Status API",
+    "url": "https://www.cloudflarestatus.com/api/v2/status.json",
+    "interval_seconds": 60,
+    "timeout_seconds": 10,
+    "slo_target": 99.9
+  },
+  {
+    "name": "Wikipedia REST API",
+    "url": "https://en.wikipedia.org/api/rest_v1/page/summary/Python_(programming_language)",
+    "interval_seconds": 60,
+    "timeout_seconds": 10,
+    "slo_target": 99.9
+  },
+  {
+    "name": "Open-Meteo Weather API",
+    "url": "https://api.open-meteo.com/v1/forecast?latitude=12.97&longitude=77.59&current_weather=true",
+    "interval_seconds": 60,
+    "timeout_seconds": 10,
+    "slo_target": 99.5
+  },
+  {
+    "name": "PokeAPI",
+    "url": "https://pokeapi.co/api/v2/pokemon/1",
+    "interval_seconds": 60,
+    "timeout_seconds": 10,
+    "slo_target": 99.5
+  },
+  {
+    "name": "JSONPlaceholder",
+    "url": "https://jsonplaceholder.typicode.com/posts/1",
+    "interval_seconds": 60,
+    "timeout_seconds": 10,
+    "slo_target": 99.5
+  },
+  {
+    "name": "Dog CEO API",
+    "url": "https://dog.ceo/api/breeds/image/random",
+    "interval_seconds": 60,
+    "timeout_seconds": 10,
+    "slo_target": 99.0
+  },
+  {
+    "name": "httpbin",
+    "url": "https://httpbin.org/status/200",
+    "interval_seconds": 60,
+    "timeout_seconds": 10,
+    "slo_target": 99.0
+  }
+]

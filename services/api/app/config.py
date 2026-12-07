@@ -24,6 +24,7 @@ class Settings:
     slo_window_days: int
     retention_days: int
     demo_base_url: str
+    services_file: str
 
 
 @lru_cache
@@ -44,4 +45,5 @@ def get_settings() -> Settings:
         slo_window_days=int(os.getenv("SLO_WINDOW_DAYS", "30")),
         retention_days=int(os.getenv("RETENTION_DAYS", "90")),
         demo_base_url=os.getenv("DEMO_BASE_URL", "http://demo:8001"),
+        services_file=os.getenv("SERVICES_FILE", ""),
     )
